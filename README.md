@@ -150,7 +150,7 @@ To run the EV Charging Station HMI locally:
 This project is optimized for deployment on modern cloud platforms.
 
 - **Vercel/Netlify**: Push to the `main` branch to trigger an automatic deployment.
-- **Live URL**: [ev-charging-rouge.vercel.app](https://ev-charging-rouge.vercel.app/)
+- **Live URL**: [[ev-charging-rouge.vercel.app](https://ev-charging-rouge.vercel.app](https://ev-hmi.vercel.app/)/)
 
 ---
 
@@ -166,12 +166,22 @@ This project is optimized for deployment on modern cloud platforms.
 
 ## 11. Screenshots
 
-> [!NOTE]
-> Add paths to your UI images below.
 
-| Welcome Screen | Authentication | Charging Mode | Guided Tutorial |
-| :---: | :---: | :---: | :---: |
-| ![Welcome](https://via.placeholder.com/300x200?text=Welcome+Screen) | ![Auth](https://via.placeholder.com/300x200?text=Authentication) | ![Mode](https://via.placeholder.com/300x200?text=Mode+Selection) | ![Guided](https://via.placeholder.com/300x200?text=Guided+Tutorial) |
+
+| Welcome Screen 
+"""<img width="886" height="767" alt="image" src="https://github.com/user-attachments/assets/4441f8f0-ac7e-4456-a1b5-29d738cf3c47" />"""
+| Authentication 
+"""<img width="1013" height="614" alt="image" src="https://github.com/user-attachments/assets/76da3299-1adc-4a61-8dc6-00dcfb6ec4be" />"""
+| Charging Mode 
+"""<img width="1183" height="613" alt="image" src="https://github.com/user-attachments/assets/ebd98786-65f2-4792-a55d-800fec54797f" />"""
+| Guided Tutorial 
+"""<img width="1220" height="830" alt="image" src="https://github.com/user-attachments/assets/8ce111be-756b-4305-86f2-fa23f1db4867" />"""
+| Charging Screen
+"""<img width="988" height="855" alt="image" src="https://github.com/user-attachments/assets/b803d785-84b4-4ed3-ab30-a0b32aa8b6e1" />"""
+| payment Screen
+"""<img width="612" height="689" alt="image" src="https://github.com/user-attachments/assets/0cd63b96-0d24-4361-a912-7dd9b75378ef" />"""
+
+
 
 ---
 
