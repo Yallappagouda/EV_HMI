@@ -73,12 +73,16 @@ const MainAuthentication = () => {
     }, [isFirstTimeUser]);
 
     const validatePhone = (value) => {
-        return /^(\+?\d{1,3})?\d{10}$/.test(value.replace(/\s+/g, ''));
+        // Fix: Strictly enforce exactly 10 digits
+        const digitsOnly = value.replace(/\D/g, '');
+        return digitsOnly.length === 10;
     };
 
     const handlePhoneAuth = () => {
         if (!validatePhone(phone)) {
-            setError('Invalid format. Use 10-12 digits.');
+            // Fix: Show error and provide voice feedback
+            setError('Invalid PIN. Must be exactly 10 digits.');
+            speak("Invalid PIN.");
             triggerHaptic([100, 50, 100]);
             incrementError();
             return;
@@ -91,6 +95,15 @@ const MainAuthentication = () => {
             }, 300);
         });
     };
+
+    // Fix: Listen for voice command to authenticate
+    useEffect(() => {
+        const onVoiceAuth = () => {
+            handlePhoneAuth();
+        };
+        window.addEventListener('voltcharge-authenticate', onVoiceAuth);
+        return () => window.removeEventListener('voltcharge-authenticate', onVoiceAuth);
+    }, [phone]); // Re-bind so handlePhoneAuth has latest state
 
     const handleNfcTap = () => {
         triggerHaptic(50);

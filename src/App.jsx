@@ -118,111 +118,131 @@ const HomeScreen = ({ onNext, decideUserMode, userMode, incrementHelp }) => {
 
   const [inactiveStage, setInactiveStage] = useState(0);
   const [voiceError, setVoiceError] = useState('');
+  const [welcomePlayed, setWelcomePlayed] = useState(false);
+  const welcomeStartedRef = useRef(false);
   const hasTriggeredRef = useRef(false);
   const isMountedRef = useRef(true);
   const countdownActiveRef = useRef(false);
+  const sequenceRef = useRef([]);
+  const welcomeLock = useRef(true);
 
-  // Inactivity timeout logic - Stable version
-  useEffect(() => {
-    if (hasTriggeredRef.current) return;
-
-    const reminderTimer = setTimeout(() => {
-      setInactiveStage(1);
-    }, 10000);
-
-    const guidedTimer = setTimeout(() => {
-      setInactiveStage(2);
-    }, 20000);
-
-    return () => {
-      clearTimeout(reminderTimer);
-      clearTimeout(guidedTimer);
-    };
+  const clearSequence = useCallback(() => {
+    if (welcomeLock.current) {
+      console.log("clearSequence blocked during welcome");
+      return;
+    }
+    console.log("Welcome Sequence: CANCELED/CLEARED");
+    sequenceRef.current.forEach(id => clearTimeout(id));
+    sequenceRef.current = [];
   }, []);
 
-  // Handle stage changes safely (isolated side effects)
-  useEffect(() => {
-    if (inactiveStage === 1) {
-      speak("Please select Yes or No.");
-    }
+  // Stabilize props using refs to avoid re-triggering effects
+  const onNextRef = useRef(onNext);
+  const decideUserModeRef = useRef(decideUserMode);
+  const setIsFirstTimeUserRef = useRef(setIsFirstTimeUser);
+  const setGuidedModeRef = useRef(setGuidedMode);
 
-    if (inactiveStage === 2 && !hasTriggeredRef.current) {
-      hasTriggeredRef.current = true;
-      countdownActiveRef.current = true;
-
-      const proceedToGuided = () => {
-        if (!countdownActiveRef.current) return;
-        countdownActiveRef.current = false;
-        setIsFirstTimeUser(true);
-        setGuidedMode(true);
-        navigate("/guided-video");
-      };
-
-      // Speak and navigate after speech
-      speak("Switching to guided mode in 5… 4… 3… 2… 1");
-
-      // Use speechSynthesis event to ensure completion
-      if (window.speechSynthesis) {
-        const checkInterval = setInterval(() => {
-          if (!window.speechSynthesis.speaking) {
-            clearInterval(checkInterval);
-            proceedToGuided();
-          }
-        }, 200);
-      } else {
-        // Fallback if speech API fails
-        setTimeout(proceedToGuided, 6000);
-      }
-    }
-  }, [inactiveStage, navigate, setIsFirstTimeUser, setGuidedMode]);
-
-
+  useEffect(() => { onNextRef.current = onNext; }, [onNext]);
+  useEffect(() => { decideUserModeRef.current = decideUserMode; }, [decideUserMode]);
+  useEffect(() => { setIsFirstTimeUserRef.current = setIsFirstTimeUser; }, [setIsFirstTimeUser]);
+  useEffect(() => { setGuidedModeRef.current = setGuidedMode; }, [setGuidedMode]);
 
   const handleYes = useCallback(() => {
+    clearSequence();
+    stopSpeaking();
     countdownActiveRef.current = false;
     if (hasTriggeredRef.current) return;
     hasTriggeredRef.current = true;
-    decideUserMode && decideUserMode(true, 0);
+    decideUserModeRef.current && decideUserModeRef.current(true, 0);
     localStorage.setItem('voltcharge-is-first-time', 'true');
-    setIsFirstTimeUser(true);
-    setGuidedMode(false);
+    setIsFirstTimeUserRef.current(true);
+    setGuidedModeRef.current(false);
     try { window.dispatchEvent(new CustomEvent('voltcharge-start', { detail: { time: Date.now() } })); } catch (e) { void e; }
-    onNext(true);
-  }, [decideUserMode, onNext, setIsFirstTimeUser, setGuidedMode]);
+    onNextRef.current(true);
+  }, [clearSequence]); // Stable deps
 
   const handleNo = useCallback(() => {
+    clearSequence();
+    stopSpeaking();
     countdownActiveRef.current = false;
     if (hasTriggeredRef.current) return;
     hasTriggeredRef.current = true;
-    decideUserMode && decideUserMode(false, 0);
+    decideUserModeRef.current && decideUserModeRef.current(false, 0);
     localStorage.setItem('voltcharge-is-first-time', 'false');
-    setIsFirstTimeUser(false);
-    setGuidedMode(false);
+    setIsFirstTimeUserRef.current(false);
+    setGuidedModeRef.current(false);
     try { window.dispatchEvent(new CustomEvent('voltcharge-start', { detail: { time: Date.now() } })); } catch (e) { void e; }
-    onNext(false);
-  }, [decideUserMode, onNext, setIsFirstTimeUser, setGuidedMode]);
+    onNextRef.current(false);
+  }, [clearSequence]); // Stable deps
 
-  // Voice logic removed - now centralized in App.jsx
-  const [welcomePlayed, setWelcomePlayed] = useState(false);
+  const playWelcomeIfNeeded = useCallback((e = null) => {
+    if (welcomeStartedRef.current || hasTriggeredRef.current) return;
+    welcomeStartedRef.current = true;
+    setWelcomePlayed(true);
 
-  const playWelcomeIfNeeded = useCallback((e) => {
-    if (!welcomePlayed && e && !e.target?.closest?.('button')) {
-      setWelcomePlayed(true);
-      speak("Welcome to EV Charging Station. Is this your first time charging an EV?");
-    }
-  }, [welcomePlayed]);
+    console.log("Welcome Sequence: Phase 1 (Welcome) triggered in 5s");
+
+    // Unlock after 20 seconds
+    setTimeout(() => {
+      welcomeLock.current = false;
+      console.log("Welcome Lock RELEASED");
+    }, 20000);
+
+    // Step 1: Wait 5s then welcome
+    const t1 = setTimeout(() => {
+      console.log("Welcome Sequence: Phase 1 (Welcome) speaking...");
+      speak("Welcome to EV Charging Station.", () => {
+        if (hasTriggeredRef.current) return;
+        console.log("Welcome Sequence: Phase 2 (Prompt) triggered in 5s");
+
+        // Step 2: Wait 5s then question
+        const t2 = setTimeout(() => {
+          console.log("Welcome Sequence: Phase 2 (Prompt) speaking...");
+          speak("Are you a first time user say or press yes or no", () => {
+            if (hasTriggeredRef.current) return;
+            console.log("Welcome Sequence: Phase 3 (No response check) triggered in 5s");
+
+            // Step 3: Wait 5s then no response check
+            const t3 = setTimeout(() => {
+              if (hasTriggeredRef.current) return;
+              console.log("Welcome Sequence: Phase 3 (No response check) speaking...");
+              speak("No response detected.", () => {
+                if (hasTriggeredRef.current) return;
+                console.log("Welcome Sequence: Phase 4 (Fallback) speaking...");
+                speak("Guided mode will be activated in 3, 2, 1", () => {
+                  const t4 = setTimeout(() => {
+                    if (hasTriggeredRef.current) return;
+                    console.log("Welcome Sequence: NAVIGATING to guided mode");
+                    hasTriggeredRef.current = true;
+                    setIsFirstTimeUserRef.current(true);
+                    setGuidedModeRef.current(true);
+                    navigate("/guided-video");
+                  }, 500);
+                  sequenceRef.current.push(t4);
+                });
+              });
+            }, 5000);
+            sequenceRef.current.push(t3);
+            setInactiveStage(1); // Show "Need help" hint
+          });
+        }, 5000);
+        sequenceRef.current.push(t2);
+      });
+    }, 5000);
+    sequenceRef.current.push(t1);
+  }, [navigate]); // navigate is stable; remove props that might change
+
+  useEffect(() => {
+    playWelcomeIfNeeded();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // Run only once on mount to prevent effect cleanup from clearing timers
 
   useEffect(() => {
     isMountedRef.current = true;
 
     const onUnlock = () => {
-      setWelcomePlayed((prev) => {
-        if (!prev) {
-          speak("Welcome to EV Charging Station. Is this your first time charging an EV?");
-          return true;
-        }
-        return prev;
-      });
+      console.log("Audio Unlocked - Attempting voice sequence...");
+      playWelcomeIfNeeded();
     };
     window.addEventListener("voltcharge-audio-unlocked", onUnlock);
 
@@ -235,10 +255,11 @@ const HomeScreen = ({ onNext, decideUserMode, userMode, incrementHelp }) => {
 
     return () => {
       isMountedRef.current = false;
+      clearSequence();
       window.removeEventListener("voltcharge-audio-unlocked", onUnlock);
       window.removeEventListener('voltcharge-voice-action', handleVoiceAction);
     };
-  }, [handleYes, handleNo]);
+  }, [handleYes, handleNo, playWelcomeIfNeeded, clearSequence]);
 
   const modeClasses = userMode === 'ELDERLY' ? 'text-2xl high-contrast' : (userMode === 'GUIDED' ? 'text-xl' : (userMode === 'EXPERT' ? 'text-sm' : ''));
   const showInactivityHint = inactiveStage >= 1;
@@ -272,7 +293,7 @@ const HomeScreen = ({ onNext, decideUserMode, userMode, incrementHelp }) => {
             animate={{ opacity: 1 }}
             className="mt-4 text-volt-cyan/80 text-sm font-medium animate-pulse"
           >
-            Tap anywhere to hear the welcome message
+            Tap anywhere to start
           </motion.p>
         )}
       </div>
@@ -334,6 +355,7 @@ const HomeScreen = ({ onNext, decideUserMode, userMode, incrementHelp }) => {
         <button
           className="hover:text-slate-300"
           onClick={() => {
+            clearSequence();
             incrementHelp();
             registerInteraction();
             navigate('/help');
@@ -362,20 +384,28 @@ const HomeScreen = ({ onNext, decideUserMode, userMode, incrementHelp }) => {
 const ChargingModeScreen = ({ onFastCharge, onNormalCharge, userMode }) => {
   const hasSpokenRef = useRef(false);
 
-  const handleFastCharge = () => {
+  const handleFastCharge = useCallback(() => {
     triggerHaptic(50);
     speak("Fast charging selected.");
-    // notify any listeners (research tracking)
     try { window.dispatchEvent(new CustomEvent('voltcharge-mode-selected', { detail: { mode: 'fast', time: Date.now() } })); } catch (e) { void e; }
     onFastCharge();
-  };
+  }, [onFastCharge]);
 
-  const handleNormalCharge = () => {
+  const handleNormalCharge = useCallback(() => {
     triggerHaptic(50);
     speak("Normal charging selected.");
     try { window.dispatchEvent(new CustomEvent('voltcharge-mode-selected', { detail: { mode: 'normal', time: Date.now() } })); } catch (e) { void e; }
     onNormalCharge();
-  };
+  }, [onNormalCharge]);
+
+  useEffect(() => {
+    const handleVoice = (e) => {
+      if (e.detail === 'fast') handleFastCharge();
+      if (e.detail === 'normal') handleNormalCharge();
+    };
+    window.addEventListener('voltcharge-voice-action', handleVoice);
+    return () => window.removeEventListener('voltcharge-voice-action', handleVoice);
+  }, [handleFastCharge, handleNormalCharge]);
 
   useEffect(() => {
     if (hasSpokenRef.current) return;
@@ -777,7 +807,13 @@ const ChargingScreen = ({ onComplete, onError, mode = 'normal', userMode = 'STAN
 
       // 2. Small delay ensures recognition processes the pause before TTS starts
       setTimeout(() => {
-        const text = "Charging started. Your vehicle is now charging.";
+        let text = "Charging started. Your vehicle is now charging.";
+
+        // Fix: Add estimation message for first-time guided users
+        if (isFirstTime && userMode === 'GUIDED') {
+          text += " It will take approximately 35 to 40 minutes to reach 80 percent charge.";
+        }
+
         speak(text, () => {
           // 3. Resume microphone automatically AFTER speech finishes
           window.dispatchEvent(new Event("voltcharge-resume-mic"));
@@ -1694,11 +1730,7 @@ export default function App() {
       case "/first-time-authentication":
         window.dispatchEvent(new CustomEvent('voltcharge-voice-digits', { detail: command }));
         if (command.includes("authenticate")) {
-          speak("Authentication successful.", () => {
-            setTimeout(() => {
-              navigate("/cable-connect");
-            }, 300);
-          });
+          window.dispatchEvent(new Event('voltcharge-authenticate'));
           return;
         }
         break;
@@ -1723,13 +1755,16 @@ export default function App() {
 
       case "/mode-select":
         if (command.includes("fast")) {
+          if (isFirstTimeUser) {
+            console.log("Fast charging disabled for first time users");
+            speak("Fast charging is only available for returning users.");
+            return;
+          }
           window.dispatchEvent(new CustomEvent('voltcharge-voice-action', { detail: 'fast' }));
-          navigate('/authentication');
           return;
         }
         if (command.includes("normal")) {
           window.dispatchEvent(new CustomEvent('voltcharge-voice-action', { detail: 'normal' }));
-          navigate('/authentication');
           return;
         }
         break;
@@ -1744,7 +1779,7 @@ export default function App() {
     } else if (command.includes('confirm')) {
       window.dispatchEvent(new CustomEvent('voltcharge-voice-action', { detail: 'confirm' }));
     }
-  }, [location.pathname, navigate]);
+  }, [location.pathname, navigate, isFirstTimeUser]);
 
   // Keep ref in sync with latest handler
   useEffect(() => {
@@ -1787,18 +1822,18 @@ export default function App() {
   // --- SAFE RESTART (delayed, prevents abort loop) ---
   const safeRestart = useCallback(() => {
     const recognition = recognitionRef.current;
-    if (!recognition || micPausedRef.current) return;
+    if (!recognition || micPausedRef.current || systemSpeakingRef.current || window.speechSynthesis.speaking) return;
 
     hasStartedRef.current = false;
     setTimeout(() => {
-      if (hasStartedRef.current || micPausedRef.current) return;
+      if (hasStartedRef.current || micPausedRef.current || systemSpeakingRef.current || window.speechSynthesis.speaking) return;
       try {
         recognition.start();
         hasStartedRef.current = true;
       } catch {
         hasStartedRef.current = false;
       }
-    }, 800);
+    }, 3000); // Fixed 3s delay to prevent loop
   }, []);
 
   // --- INITIALIZE RECOGNITION ONCE (empty deps = never recreated) ---
@@ -1835,26 +1870,22 @@ export default function App() {
       console.warn("Recognition error:", event.error);
       hasStartedRef.current = false;
 
-      // DO NOT restart on 'aborted' — that causes the loop
-      if (event.error === "aborted") return;
+      // 1. Ignore "aborted" and "no-speech" errors
+      if (event.error === "aborted" || event.error === "no-speech") return;
 
+      // 2. Safely restart for other errors
       safeRestart();
     };
 
     recognition.onend = () => {
       console.log("Recognition ended");
       hasStartedRef.current = false;
-      if (!micPausedRef.current) {
-        try {
-          recognition.start();
-          hasStartedRef.current = true;
-          console.log("Recognition restarted automatically");
-        } catch (e) {
-          console.log("Recognition restart blocked");
-          hasStartedRef.current = false;
-        }
+
+      // Only restart if mic is NOT paused AND system is NOT speaking
+      if (!micPausedRef.current && !systemSpeakingRef.current && !window.speechSynthesis.speaking) {
+        safeRestart();
       } else {
-        console.log("Recognition not restarted (mic paused intentionally)");
+        console.log("Recognition not restarted (mic paused or speaking)");
       }
     };
 
