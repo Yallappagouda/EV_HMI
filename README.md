@@ -5,174 +5,185 @@
 [![Node.js](https://img.shields.io/badge/Node.js-20-green.svg)](https://nodejs.org/)
 [![Vite](https://img.shields.io/badge/Vite-4-purple.svg)](https://vitejs.dev/)
 
-A professional-grade, Cognitive Human-Machine Interface (HMI) for next-generation EV charging infrastructure. This system leverages adaptive behavioral detection and multimodal interaction to provide a seamless charging experience for all demographics.
+A professional-grade, **Cognitive Human-Machine Interface (HMI)** for next-generation EV charging infrastructure. This system leverages adaptive behavioral detection and multimodal interaction to provide a seamless charging experience for all demographics.
 
 ---
 
 ## 1. Project Overview
 
-The **Cognitive EV Charging HMI System** has been enhanced with multiple accessibility, automation, and smart interaction features to improve usability for both experienced and first-time EV users. By analyzing user interaction speed and patterns, the system dynamically reconfigures its UI/UX to match the user's cognitive profile.
+The **Cognitive EV Charging HMI System** is a high-fidelity simulation of a voice-enabled EV charging kiosk. It was built to demonstrate how advanced cognitive analysis and multimodal interaction (Voice + Touch) can simplify complex user journeys in public infrastructure.
+
+### Why was it built?
+- **Kiosk Simulation**: To provide a realistic testing ground for EV charging user interfaces.
+- **Voice-Controlled Interface**: To explore hands-free interaction in outdoor/rugged environments.
+- **Human-Machine Interface (HMI)**: To study how users interact with machines using modern web technologies.
+- **Accessibility**: To implement a system that adapts to the user's proficiency level in real-time.
 
 ---
 
-## 2. System Architecture Overview
+## 2. System Architecture
 
-The system is built on a **Multimodal Interaction Framework** that separates behavioral logic from UI presentation.
-- **Behavioral Engine**: Monitors user interaction time and errors to calculate proficiency.
-- **Interaction Layer**: Handles simultaneous Voice, Touch, and Visual feedback.
-- **Notification Engine**: Manages asynchronous SMS simulations during the charging lifecycle.
-- **Safety Layer**: Implements Child Lock and Over-voltage monitoring with immediate UI/Voice response.
+The system is built on a **Multimodal Interaction Framework** developed with React and Vite. It separates logic into modular components and specialized engines:
 
----
-
-## 3. Updated Features List
-
-### 3.1. Advanced Multimodal Interaction
-- **Voice-Controlled Interface**: Full hands-free operation using Web Speech API (STT/TTS).
-- **Gesture & Touch**: Optimized tap targets and haptic feedback.
-- **Visual Guidance**: Real-time progress bars, animated hexagonal backgrounds, and high-contrast modes.
-
-### 3.2. Adaptive User Modes
-- **Guided Mode**: For first-time users. Includes an automated tutorial video and simplified dashboard (Power details hidden to reduce cognitive load).
-- **Expert Mode**: For returning users. Direct access to Fast Charging (150 kW) and Normal Charging (50 kW) with detailed metrics.
-- **Elderly/Accessibility Mode**: Automatically activated for slower interaction speeds, featuring larger text and enhanced spacing.
-
-### 3.3. Lifecycle Simulation
-- **Authentication**: simulated NFC/Card verification and mobile number validation.
-- **Charging Dynamics**: Real-time simulation of power delivery, battery percentage, cost accumulation, and time estimation.
-- **SMS Dashboard**: Integrated simulation of charging updates (Started, 80% complete, Finished) without interrupting the main dashboard UI.
-
-### 3.4. Safety and Error Management
-- **Intelligent 80% Limit**: Automatically prompts the user to "Continue" or "Stop" at the 80% charging threshold.
-- **Overheat & Voltage Protection**: simulated safety triggers with dedicated error screens and troubleshooting steps.
-- **Haptic & Audio Cues**: Tactile and audible confirmation for critical system states.
+- **React Component Architecture**: Modular screens for Welcome, Authentication, Mode Selection, and Charging.
+- **Behavioral Engine**: Monitors interaction time and patterns to calculate a proficiency factor ($P$), dynamically adjusting the UI (e.g., shifting to Elderly or Guided mode).
+- **Voice Recognition Integration**: Deep integration of the **Web Speech API** for background listening and intent recognition.
+- **Navigation Flow**: Context-aware routing using React Router, synchronized with voice and physical interactions.
+- **Guided Tutorial System**: A specialized path that uses video and automated voice prompts to mentor first-time users.
 
 ---
 
-## 4. User Flow
+## 3. Application Flow
 
-The application follows a logical, cognitive-aware path:
+The system employs a timed, automated sequence to ensure users are never left without guidance.
 
-1. **Home**: User selects proficiency level (First-time or Returning).
-2. **Guided Path**: Tutorial Video → NFC/Mobile Authentication → Charging Dashboard.
-3. **Expert Path**: Charge Mode Selection (Fast/Normal) → Authentication → Charging Dashboard.
-4. **Charging**: Real-time monitoring → 80% prompt → Completion.
-5. **Payment**: Final summary → Receipt download → Return home.
-
----
-
-## 5. Multimodal Interaction Design
-
-The HMI is designed to provide redundant feedback to ensure accessibility:
-- **Visual**: Framer Motion animations for smooth transitions and high-glow elements for visibility.
-- **Audio**: System voice instructions and notification beeps.
-- **Tactile**: Haptic feedback for interactions like "Stop Charging" or successful authentication.
-- **Text**: Context-aware SMS notifications simulated on a dedicated dashboard.
+### Startup Sequence (HomeScreen)
+1.  **Launch**: App starts on the root path `/`.
+2.  **5s Wait**: Initial silence for the user to settle.
+3.  **Voice Message 1**: "Welcome to EV Charging Station."
+4.  **5s Wait**: Buffer for acknowledgment.
+5.  **Voice Message 2**: "Are you a first time user? Say or press Yes or No."
+6.  **5s Wait**: Listening window for user input.
+7.  **Fallback Trigger**: If no response is detected:
+    -   Speak: "No response detected. Guided mode will be activated in 3...2...1..."
+    -   **Action**: Automatically navigates to **Guided Tutorial Mode**.
 
 ---
 
-## 6. Voice Command System
+## 4. User Journeys
 
-The system implements a **Global Voice Recognition** strategy powered by the Web Speech API.
+The HMI distinguishes between two primary user profiles to optimize the charging experience.
 
+### 4.1. First-Time User Flow
+- **Entry**: Welcome screen fallback or manual "Yes" selection.
+- **Guidance**: Automated voice guidance activated immediately.
+- **Mentorship**: Mandatory Guided Tutorial Video.
+- **Authentication**: NFC/Mobile validation.
+- **Charging Path**: Automatically proceeds to **Normal Charging Mode**.
+    > [!IMPORTANT]
+    > **Rule**: First-time users are restricted to Normal Charging to prioritize battery health and safety during their first interaction.
+
+### 4.2. Returning User Flow (Expert Path)
+- **Entry**: Manual "No" selection from Welcome screen.
+- **Mode Select**: User chooses between **Normal Charging** and **Fast Charging**.
+- **Efficiency**: Voice commands ("Fast Charging") trigger the exact same logic as manual buttons, including haptics and specific speech feedback.
+
+---
+
+## 5. Voice Command System
+
+The system implements a robust interaction model using the **Web Speech API**.
+
+### Supported Commands
 | Command | Action |
 |---------|--------|
-| "Start Charging" | Navigates to mode selection from home screen |
-| "Stop Charging" | Triggers the stop confirmation popup |
-| "Yes" / "No" | Confirms or cancels first-time path and stop actions |
-| "Continue" | Navigates to the next screen (Video -> Auth -> Dashboard) |
-| "Fast" / "Normal" | Selects the charging mode |
+| "Yes" / "No" | Confirms user proficiency or stop charging actions |
+| "Start Charging" | Navigates to mode selection from the home screen |
+| "Authenticate" | Validates the current PIN (Strict 10-digit rule) |
+| "Fast Charging" | Selects high-speed charging (Returning users only) |
+| "Normal Charging" | Selects balanced charging mode |
+| "Stop Charging" | Triggers the emergency stop confirmation |
 | "Go Back" | Navigates to the previous screen |
 
-The system uses **Speech Synthesis (TTS)** to provide clear instructions, ensuring the microphone pauses while the system is speaking to prevent self-triggering.
+### Technical Details
+- **Voice Recognition (STT)**: Continuous background listening with intent parsing.
+- **Voice Feedback (TTS)**: Using `SpeechSynthesisUtterance` for instructional prompts.
+- **Welcome Lock**: A 20-second non-interruptible lock prevents voice lifecycle events from canceling the initial welcome timers.
 
 ---
 
-## 7. Project Folder Structure
+## 6. Key Features
 
-```text
-src
- ├── components         # UI Modules (Authentication, Mic Button, SMS Dashboard, Mic Status)
- ├── context            # UserFlowContext for global state management
- ├── hooks              # useCognitive behavioral engine & Voice interaction hooks
- ├── pages              # Core screens (Tutorial Video, NFC Auth, Error Screens, History)
- ├── utils.js           # Shared Helpers (Haptics, Voice Synthesis, Audio Beeps)
- ├── App.jsx            # Central Router, Global Voice Handler, and UI State
- └── main.jsx           # Application entry point
-```
+- **Multimodal Hybrid Interaction**: Seamlessly switch between voice commands and high-glow touch targets.
+- **Automated Welcome Sequence**: Intelligent fallback to guided mode if the user is hesitant.
+- **Cognitive Adaptation**: Real-time UI adjustment based on interaction speed (Elderly, Guided, Expert modes).
+- **Secure Authentication**: Simulation of NFC and mobile-based PIN validation (10-digit requirement).
+- **Global Mic Handling**: Centralized microphone status management with visual feedback.
+- **Integrated SMS Dashboard**: simulated real-time notifications for charging progress (80% alerts).
 
 ---
 
-## 8. Updated Flowchart of the Application
+## 7. Technical Stack
 
-```text
-Start  
-↓  
-User selects First-Time or Returning User  
-↓  
-Guided Mode → Tutorial Video → Authentication → Charging  
-↓  
-Expert Mode → Select Charging Mode (Fast / Normal) → Authentication → Charging  
-↓  
-Charging Screen → SMS Notifications → Stop Charging  
-↓  
-Payment Screen → Receipt  
-```
+| Technology | Purpose |
+| :--- | :--- |
+| **React 18** | Core UI Framework & Component Architecture |
+| **Vite** | Modern Frontend Build Tool |
+| **JavaScript (ES6+)** | Application Logic & State Management |
+| **Web Speech API** | Voice Recognition & Synthesis |
+| **Framer Motion** | Premium UI Transitions & Animations |
+| **Tailwind CSS** | Utility-first Design & Layout |
+| **Lucide React** | Modern Iconography |
+| **React Router** | Single Page Application Navigation |
 
 ---
 
-## 9. Technology Stack
+## 8. Installation & Setup
 
-- **Frontend Core**: [React](https://reactjs.org/) (Version 18+)
-- **Build Tool**: [Vite](https://vitejs.dev/) for ultra-fast development.
-- **Styling**: [Tailwind CSS](https://tailwindcss.com/) for utility-first design.
-- **Animation**: [Framer Motion](https://www.framer.com/motion/) for premium UI transitions.
-- **Voice Interaction**: [Web Speech API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Speech_API) (Recognition & Synthesis).
-- **Routing**: [React Router](https://reactrouter.com/) for SPA navigation.
-- **Icons**: [Lucide React](https://lucide.dev/) for modern iconography.
+To run the EV Charging Station HMI locally:
+
+1. **Clone the Repository**
+   ```bash
+   git clone https://github.com/Yallappagouda/HMI_EV_CHARGING.git
+   cd HMI_EV_CHARGING
+   ```
+
+2. **Install Dependencies**
+   ```bash
+   npm install
+   ```
+
+3. **Start Development Server**
+   ```bash
+   npm run dev
+   ```
+
+4. **Production Build**
+   ```bash
+   npm run build
+   ```
 
 ---
 
-## 10. Deployment Information
+## 9. Deployment
 
-The project is optimized for deployment on **Vercel**.
+This project is optimized for deployment on modern cloud platforms.
+
+- **Vercel/Netlify**: Push to the `main` branch to trigger an automatic deployment.
 - **Live URL**: [ev-charging-rouge.vercel.app](https://ev-charging-rouge.vercel.app/)
-- **Version Control**: Git & GitHub for collaborative development.
-- **Continuous Integration**: Vercel's Git integration for automatic preview and production deployments.
 
 ---
 
-## 11. Cognitive Logic Model (Proprietary)
+## 10. Future Improvements
 
-The system calculates a **Proficiency Factor ($P$)**:
-$$P = f(\Delta T, E_{count}, S_{usage})$$
-Where Inter-interaction latency ($\Delta T$) and Error frequency ($E_{count}$) trigger real-time shifts into **Elderly or Guided mode** to minimize **Cognitive Load ($L$)**.
-
----
-
-## 12. Future Improvements
-
-- **Neural Interface Integration**: Exploring non-invasive BCI for basic status selection.
-- **Biometric Authentication**: Facial recognition and fingerprint integration for secure sessions.
-- **Live Energy Market Integration**: Dynamic pricing based on real-time grid load.
-- **V2G Simulation**: Vehicle-to-Grid discharging capabilities for grid stabilization.
-- **Multiple Language Support**: Expanding the system synthesis to 10+ languages.
+- **AI-Based Intent Analysis**: Moving beyond keyword matching to natural language understanding.
+- **Real Hardware Integration**: Connecting to OCPP (Open Charge Point Protocol) backends.
+- **Payment Gateway**: Integration with Stripe or PayPal for real billing cycles.
+- **Analytics Dashboard**: Aggregated data on charger usage and user interactions.
+- **Multi-Vehicle Support**: Profiles for multiple EVs with specific battery curves.
 
 ---
 
-## 13. Installation
+## 11. Screenshots
 
-### Setup
-```bash
-git clone https://github.com/Yallappagouda/HMI_EV_CHARGING
-cd HMI_EV_CHARGING
-npm install
-npm run dev
-```
+> [!NOTE]
+> Add paths to your UI images below.
+
+| Welcome Screen | Authentication | Charging Mode | Guided Tutorial |
+| :---: | :---: | :---: | :---: |
+| ![Welcome](https://via.placeholder.com/300x200?text=Welcome+Screen) | ![Auth](https://via.placeholder.com/300x200?text=Authentication) | ![Mode](https://via.placeholder.com/300x200?text=Mode+Selection) | ![Guided](https://via.placeholder.com/300x200?text=Guided+Tutorial) |
 
 ---
 
-## 14. License & Versioning
+## 12. Developer Notes
+
+- **Voice Recognition Lifecycle**: The microphone runs continuously in the background. It is automatically paused during system speech to prevent feedback loops.
+- **WelcomeLock System**: Implemented in `App.jsx`, this `useRef` prevents `clearSequence()` from canceling the startup timers during the critical first 20 seconds.
+- **Kiosk-style UI**: The interface uses high-contrast colors and large touch targets (Z-pattern layout) suitable for outdoor glare and diverse lighting.
+
+---
+
+## 13. License & Versioning
 
 Distributed under the MIT License.
-**Version**: 1.5.0  | **Last Updated**: 2026-03-06
+**Version**: 1.6.0 | **Last Updated**: 2026-03-07
