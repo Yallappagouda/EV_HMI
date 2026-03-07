@@ -150,7 +150,7 @@ To run the EV Charging Station HMI locally:
 This project is optimized for deployment on modern cloud platforms.
 
 - **Vercel/Netlify**: Push to the `main` branch to trigger an automatic deployment.
-- **Live URL**: [[ev-charging-rouge.vercel.app](https://ev-charging-rouge.vercel.app](https://ev-hmi.vercel.app/)/)
+- **Live URL**: https://ev-hmi.vercel.app/
 
 ---
 
